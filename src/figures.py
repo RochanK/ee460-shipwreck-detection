@@ -54,6 +54,19 @@ def cnn_size():
     fig.savefig(FIGURES / "cnn_size.png"); plt.close(fig)
 
 
+def learning_curves():
+    d = pd.read_csv(RESULTS / "cnn_curves.csv"); d = d[d.width == 16]
+    fig, ax = plt.subplots(figsize=(3.5, 2.8))
+    for aug, style in ((True, "-"), (False, "--")):
+        m = d[d.augment == aug].groupby("epoch")[["train", "val"]].mean()
+        tail = "" if aug else ", no augmentation"
+        ax.plot(m.index, m.train, style, color=GREY, label="training legs" + tail)
+        ax.plot(m.index, m.val, style, color=ORANGE, label="validation legs" + tail)
+    ax.set(xlabel="epoch", ylabel="PR-AUC", ylim=(0, 1.03), xlim=(1, 20)); ax.set_xticks([1, 5, 10, 15, 20])
+    ax.legend(frameon=False, fontsize=6.5, loc="upper left")
+    fig.savefig(FIGURES / "learning_curves.png"); plt.close(fig)
+
+
 def ablation():
     d = pd.read_csv(RESULTS / "feature_ablation.csv")
     fig, ax = plt.subplots(figsize=(3.5, 1.7))
@@ -66,5 +79,5 @@ def ablation():
 
 if __name__ == "__main__":
     FIGURES.mkdir(parents=True, exist_ok=True)
-    examples(); pr_curves(); cnn_size(); ablation()
+    examples(); pr_curves(); cnn_size(); learning_curves(); ablation()
     print("saved", *sorted(f.name for f in FIGURES.glob("*.png")))

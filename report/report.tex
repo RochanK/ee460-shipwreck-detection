@@ -5,9 +5,10 @@
 \graphicspath{{../results/figures/}}
 \captionsetup{font=small}
 \setlength{\parskip}{5pt}\setlength{\parindent}{0pt}
-\title{Finding Unrecorded Shipwrecks in Irish Waters with Machine Learning}
+\title{{\normalsize\textsc{Ming Hsieh Department of Electrical and Computer Engineering,\\University of Southern California}}\\[14pt]
+Finding Unrecorded Shipwrecks in Irish Waters\\with Machine Learning}
 \author{Rochan Kavulli}
-\date{\small Code: \url{https://github.com/RochanK/ee460-shipwreck-detection}}
+\date{December 14, 2026\\[4pt]{\small Code: \url{https://github.com/RochanK/ee460-shipwreck-detection}}}
 \begin{document}
 \maketitle
 
@@ -46,6 +47,32 @@ which makes results look better than they are \cite{roberts}.
 
 \section{Problem Formulation}
 \subsection{Dataset}
+The task is binary classification: is this object on the seabed a wreck or not? The sonar depth maps come from INFOMAR \cite{infomar}.
+The dataset has 7,557 objects, 557 wrecks and 7,000 seabed, from 271 survey legs. A survey leg is one survey trip over one area.
+
+\textbf{Inputs.} Each object has 49 features: 18 on its geometry (length, height, depth, noise), 5 on its context (how many similar objects
+are nearby, and if they all point the same way) and 26 on its outline (symmetry, edge steepness, scour). The CNN instead gets a
+$64\times64$ patch, 200 m across, with four channels: relief, slope, hillshade and a mask for missing data.
+
+Only 4 of the 7,557 objects have missing outline features.
+
+\textbf{Changes from the proposal.} I used 5 m and 10 m grids as well as 2 m, since most known wrecks are only covered at 5 m.
+I left out backscatter because the fine version was only practical to download for a small part of the survey areas.
+
+\subsection{Models}
+I compared logistic regression, linear and RBF SVM, a random forest and boosted trees on the 49 features, and a CNN with four conv layers
+(about 80,000 weights) on the patches. As a check that doesn't use wreck labels to score, PCA learns what normal seabed looks like and
+flags patches it can't rebuild. The last model is a logistic regression on the boosted tree and CNN scores.
+
+I also built an agent that decides which of these to run on each object (Section \ref{sec:agent}).
+
+\subsection{Training methods}
+I held out 54 of the 271 legs for testing (1,134 objects, 119 wrecks). Settings and
+decision thresholds were picked with 5-fold cross validation on the other 217 legs, also split by leg. The CNN uses AdamW,
+weighted cross entropy, weight decay, dropout, and random flips and 90 degree rotations.
+
+\section{Results}
+\subsection{Data inspection}
 \textbf{Finding objects.} I subtract a smoothed copy of the seabed (40 m Gaussian) from the depth map, which leaves only small
 features. Anything that stands at least 0.4 m and 4 times the local noise above the seabed becomes an object. Over 438 survey grids
 this gave 583,488 objects. This step found 67\% of known wrecks on 2 m grids, 82\% on 5 m and 79\% on 10 m. Wrecks it
@@ -55,32 +82,41 @@ misses never reach the classifier, so the recall numbers later are only for obje
 records \cite{ukho}. Negatives are 7,000 other objects. Half are hard negatives that an earlier version of the model
 scored as wreck-like, such as rock ridges and mounds (Figure \ref{fig:ex}).
 
-\textbf{Inputs.} Each object has 49 features: 18 on its geometry (length, height, depth, noise), 5 on its context (how many similar objects
-are nearby, and if they all point the same way) and 26 on its outline (symmetry, edge steepness, scour). The CNN instead gets a
-$64\times64$ patch, 200 m across, with four channels: relief, slope, hillshade and a mask for missing data.
+\textbf{Cleaning.} I dropped 328 of 16,539 unlabelled objects that looked like possible wrecks, because their label is uncertain and their
+location is sensitive. For the linear models, SVMs and random forest, missing values get the median. The linear models and SVMs also get a signed log and
+standard scaling, since lengths and areas have long tails.
 
-\textbf{Changes from the proposal.} I used 5 m and 10 m grids as well as 2 m, since most known wrecks are only covered at 5 m.
-I left out backscatter because the fine version was only practical to download for a small part of the survey areas.
+\textbf{What the data looks like.} The typical wreck stands 2.7 m off the seabed and has no similar objects around it. The typical negative stands
+1.0 m and has 7. Length is closer, 65 m against 55 m.
 
 \begin{figure}[h]\centering\includegraphics[width=.92\linewidth]{examples.png}
 \caption{Hillshade patches, 200 m across. Data: INFOMAR \cite{infomar}.}\label{fig:ex}\end{figure}
 
 \subsection{Models}
-I compared logistic regression, linear and RBF SVM, a random forest and boosted trees on the 49 features, and a CNN with four conv layers
-(about 80,000 weights) on the patches. As a check that doesn't use wreck labels to score, PCA learns what normal seabed looks like and
-flags patches it can't rebuild. The last model is a logistic regression on the boosted tree and CNN scores.
+\textbf{Why these models.} The two linear models are the simple baseline. The RBF SVM, random forest and boosted trees can use
+combinations of features, like tall and alone. The CNN is there to test if the raw picture has something my features miss. PCA shows how far you
+get without labels.
 
-\subsection{Training methods}
-A survey leg is one survey trip over one area. I held out 54 of the 271 legs for testing (1,134 objects, 119 wrecks). Settings and
-decision thresholds were picked with 5-fold cross validation on the other 217 legs, also split by leg. The CNN uses AdamW,
-weighted cross entropy, weight decay, dropout, and random flips and 90 degree rotations.
+\textbf{Limitations.} The linear models can't combine features on their own. The feature models only know what I chose to measure. The CNN only sees
+200 m around the object and only has a few hundred wrecks to learn from. PCA flags anything unusual, and rock is often unusual.
+
+\subsection{Training and hyper-parameter optimization}
+\begin{table}[h]\centering\small
+\begin{tabular}{lll}\toprule
+Model & Settings tried & Picked\\\midrule
+Logistic regression & $C$ = 0.01, 0.1, 1; class weights on or off & 0.1, off\\
+Linear SVM & $C$ = 0.001, 0.01, 0.1; class weights on or off & 0.01, off\\
+RBF SVM & $C$ = 1, 10; $\gamma$ = 0.003, 0.01, 0.03; class weights on or off & 10, 0.01, off\\
+Random forest (400 trees) & minimum leaf size 1, 3, 10 & 1\\
+Boosted trees (300 trees) & leaves per tree 6, 16, 31 & 16\\\bottomrule
+\end{tabular}
+\caption{Settings tried, picked by cross validation PR-AUC.}\label{tab:grid}
+\end{table}
 
 My first CNN used early stopping. The validation slices only had a few dozen wrecks, so it stopped at random points, anywhere from epoch
 3 to 18, and cross validation PR-AUC was 0.34. Training for a fixed 20 epochs raised it to 0.51. I made this change based on cross
 validation, but I had already seen the first CNN's test score (0.71), so the CNN test number is not completely clean.
 
-\section{Results}
-\subsection{Model comparison}
 \begin{table}[h]\centering\small
 \begin{tabular}{lccccc}\toprule
 Model & CV PR-AUC & Test PR-AUC & 95\% interval & Precision & Recall\\\midrule
@@ -102,17 +138,8 @@ the safer one to compare.
 
 \begin{figure}[h]\centering
 \begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{pr_curves.png}\caption{Precision and recall, test legs}\end{subfigure}\hfill
-\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{cnn_size.png}\caption{CNN size against overfitting}\end{subfigure}
-\caption{The grey line in (a) is guessing. In (b), x marks training without augmentation.}\label{fig:curves}\end{figure}
-
-\subsection{What matters}
-\textbf{Context beats shape.} Geometry alone gets 0.64 in cross validation. Adding outline features gets 0.70, but adding the 5 context
-features gets 0.81 (Figure \ref{fig:abl}). This makes sense: rocks and ridges come in groups, a wreck is usually by itself. The CNN only sees
-200 m, so it can't know this, which is probably a big part of why it loses.
-
-\textbf{Overfitting.} My guess in the proposal was that overfitting would be the CNN's main problem. That was partly right
-(Figure \ref{fig:curves}b). Validation stops improving at around 20,000 weights while training keeps going up. Without
-augmentation, training PR-AUC jumps to 0.84 but validation stays at 0.57.
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{learning_curves.png}\caption{CNN learning curves, 3 folds}\end{subfigure}
+\caption{The grey line in (a) is guessing.}\label{fig:curves}\end{figure}
 
 \textbf{Class imbalance.} Weighting made logistic regression worse (0.74 to 0.59) and did nothing for the trees. Oversampling and
 undersampling didn't help logistic regression either, and changed the trees by 0.02 or less.
@@ -120,18 +147,7 @@ undersampling didn't help logistic regression either, and changed the trees by 0
 \textbf{Splitting.} With a random split, boosted trees get 0.86 instead of 0.83. So a random split does make the results look better than
 they are.
 
-\textbf{What gets missed.} Length barely matters but height does. Wrecks under 1 m high are found 17\% of the time (4 of 24), and wrecks over
-2 m about 80\%. Flat or buried wrecks mostly look like seabed in this data.
-
-\begin{figure}[h]\centering\includegraphics[width=.55\linewidth]{ablation.png}
-\caption{Boosted trees with different feature groups.}\label{fig:abl}\end{figure}
-
-\subsection{Run time}
-Outline features take 1.7 ms per object on a laptop, the CNN 1.4 ms and the trees 0.01 ms. The first pass over the whole
-142,756 km$^2$ took about 16 minutes on 9 processes. Only running the classifier on objects the first pass finds is what makes a national scan
-possible on a laptop.
-
-\section{The Agent}
+\subsection{The agent}\label{sec:agent}
 Most objects are obviously seabed, so running every model on all of them is a waste. The agent starts with only the geometry
 and loops: it looks at its current belief that the object is a wreck, estimates if another model is worth its cost, and either calls one
 (context, outline or CNN) and updates its belief, or stops. It can flag the object, dismiss it or send it to a human.
@@ -155,7 +171,7 @@ The agent stops right away on 39\% of objects. It sends about half as many objec
 running everything. The cost difference between those two is too small to call a win, since it is worth less than one missed wreck. It also keeps 3 fewer
 wrecks out of 119. These results depend on the costs I picked, and they assume the human is always right.
 
-\section{National Scan}
+\subsection{National scan}
 I ran the full pipeline over all the survey grids I could download. This used an earlier version of the boosted trees and CNN
 with the same kinds of inputs. I removed anything already known to INFOMAR, the National Monuments Service \cite{nms} or
 the UK Hydrographic Office. An AI model then reviewed images of the best ones, and the rest were matched to loss records by
@@ -163,22 +179,59 @@ size and rough location. This left 25 top candidates. They are candidates, not d
 new survey. I reported them to the National Monuments Service, which passed the report to its Underwater Archaeology Unit. One encouraging sign: a top ranked object turned out to be a charted wreck that was missing from my first UK download.
 The record was 18 m from where the pipeline put it.
 
-\section{Limitations}
+\section{Interpretation and Recommendations}
+\subsection{Analysis of explored models}
+\textbf{Context beats shape.} Geometry alone gets 0.64 in cross validation. Adding outline features gets 0.70, but adding the 5 context
+features gets 0.81 (Figure \ref{fig:abl}). This makes sense: rocks and ridges come in groups, a wreck is usually by itself. The CNN only sees
+200 m, so it can't know this, which is probably a big part of why it loses.
+
+\begin{figure}[h]\centering\includegraphics[width=.55\linewidth]{ablation.png}
+\caption{Boosted trees with different feature groups.}\label{fig:abl}\end{figure}
+
+\textbf{Examples per parameter.} There are 6,423 training objects, 438 of them wrecks. Logistic regression has 50 weights, so about 128 objects per
+weight. The CNN has about 80,000 weights, so it has 12 weights for every object. That is why it needs weight decay, dropout and augmentation.
+The boosted trees have up to 4,800 leaves, and are held back by a small learning rate, an L2 penalty and at least 15 objects per leaf.
+
+\textbf{Overfitting.} My guess in the proposal was that overfitting would be the CNN's main problem. That was partly right
+(Figure \ref{fig:cnn}). Validation stops improving at around 20,000 weights while training keeps going up. Without
+augmentation, training PR-AUC jumps to 0.84 but validation stays at 0.57.
+
+\begin{figure}[t]\centering\includegraphics[width=.45\linewidth]{cnn_size.png}
+\caption{CNN size against overfitting. x marks training without augmentation.}\label{fig:cnn}\end{figure}
+
+\textbf{What gets missed.} Length barely matters but height does. Wrecks under 1 m high are found 17\% of the time (4 of 24), and wrecks over
+2 m about 80\%. Flat or buried wrecks mostly look like seabed in this data.
+
+\subsection{Run-time complexity}
+Outline features take 1.7 ms per object on a laptop, the CNN 1.4 ms and the trees 0.01 ms. The first pass over the whole
+142,756 km$^2$ took about 16 minutes on 9 processes. Only running the classifier on objects the first pass finds is what makes a national scan
+possible on a laptop.
+
+\subsection{Recommended system solution}
+I recommend the height filter followed by boosted trees. The proposal said to prefer the simpler model if the difference is small, and here it is:
+the CNN adds 0.01. The agent makes sense if running models or human review is expensive. The limits are:
 \begin{itemize}\setlength{\itemsep}{0pt}
-\item Some negatives could be real wrecks nobody has found. I dropped 328 of 16,539 unlabelled objects that looked like possible wrecks, because
-their label is uncertain and their location is sensitive. This probably makes precision look a bit better than it is.
+\item Some negatives could be real wrecks nobody has found. Dropping the 328 uncertain objects also probably makes precision look a bit better than it is.
 \item The test set is about 10\% wrecks and the real seabed has far fewer, so precision on a real scan would be much lower.
 \item Known wrecks are the ones that were easy to find. Undiscovered ones may be smaller or flatter, which is where the model is weakest.
 \item A lone boulder on flat seabed also looks like a one-off, so the context features can be fooled.
 \end{itemize}
 
-\section{Conclusion}
-The recommended system is the height filter followed by boosted trees. The proposal said to prefer the simpler model if the difference is small, and
-here it is: the CNN adds 0.01. The main thing I learned is that context mattered more than a bigger model. Next I would
-give the CNN a wider view, so it can see what's around the object, and add backscatter.
-
 \section{Team Work Break-down}
 I did this project by myself. Code, data and instructions are at \url{https://github.com/RochanK/ee460-shipwreck-detection}. AI use is described in the README.
+
+\section{Conclusion}
+\subsection{Learning outcomes}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Context mattered more than a bigger model. Five features about the surroundings did more than 26 about the outline.
+\item How you split the data changes the score. Map data has to be split by area.
+\item With only a few dozen wrecks in a validation slice, early stopping is mostly noise.
+\item Class weights are not automatically a good idea. They made logistic regression worse.
+\end{itemize}
+\subsection{Summary}
+I built a pipeline that goes from raw sonar maps to a ranked list of possible wrecks, tested it on areas it never saw, and reported 25
+candidates. Boosted trees on simple features are the best choice. Next I would give the CNN a wider view, so it can see what's around
+the object, and add backscatter.
 
 \begin{thebibliography}{9}\small\setlength{\itemsep}{0pt}
 \bibitem{infomar} INFOMAR, Geological Survey Ireland and Marine Institute. Bathymetry and shipwreck data, CC BY 4.0. \url{https://www.infomar.ie}
