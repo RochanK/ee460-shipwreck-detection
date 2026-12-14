@@ -1,0 +1,9 @@
+model,method,cv_pr_auc
+Logistic regression,nothing,0.7432
+Logistic regression,class weights,0.5939
+Logistic regression,oversample wrecks,0.5665
+Logistic regression,undersample seabed 3:1,0.6746
+Boosted trees,nothing,0.8281
+Boosted trees,class weights,0.8284
+Boosted trees,oversample wrecks,0.8341
+Boosted trees,undersample seabed 3:1,0.8047

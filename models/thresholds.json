@@ -1,0 +1,10 @@
+{
+ "PCA anomaly (no labels)": 0.006179929710924625,
+ "Logistic regression": 0.3449886739253998,
+ "Linear SVM": -0.21944801490653787,
+ "RBF SVM": -0.2818460318012972,
+ "Random forest": 0.3775,
+ "Boosted trees": 0.6878543282751971,
+ "CNN": 0.5120822191238403,
+ "Boosted trees + CNN": 0.392972559640334
+}

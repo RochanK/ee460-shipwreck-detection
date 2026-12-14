@@ -1,0 +1,4 @@
+strategy,total cost per object,wrecks kept (flag or human),precision of flags,sent to human,tools per object,CNN runs
+agent,0.588,0.782,1.0,0.108,1.071,0.146
+measurements only,0.658,0.782,1.0,0.199,0.0,0.0
+always all 3 tools,0.6,0.807,1.0,0.115,3.0,1.0

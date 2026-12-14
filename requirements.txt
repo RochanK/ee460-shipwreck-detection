@@ -1,0 +1,8 @@
+numpy
+pandas
+scipy
+scikit-learn==1.9.1
+scikit-image>=0.26
+torch
+matplotlib
+joblib

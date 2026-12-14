@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+.venv/
+# full pipeline downloads and outputs: about 20 GB, and they contain coordinates
+data/raw/
+data/processed/
+outputs/

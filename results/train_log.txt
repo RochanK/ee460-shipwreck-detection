@@ -1,0 +1,40 @@
+development: 6423 objects, 438 wrecks, 217 legs
+test:        1134 objects, 119 wrecks, 54 legs
+
+PCA anomaly (no labels)  30 components              CV 0.114 | test 0.234 [0.15, 0.35] P 0.29 R 0.57
+Logistic regression      C=0.1, weight=None         CV 0.743 | test 0.797 [0.70, 0.88] P 0.95 R 0.66
+Linear SVM               C=0.01, weight=None        CV 0.737 | test 0.793 [0.69, 0.87] P 0.97 R 0.65
+RBF SVM                  C=10, gamma=0.01, weight=None CV 0.833 | test 0.825 [0.74, 0.90] P 0.92 R 0.69
+Random forest            min_leaf=1                 CV 0.809 | test 0.820 [0.72, 0.90] P 0.93 R 0.64
+Boosted trees            leaves=16                  CV 0.828 | test 0.832 [0.74, 0.90] P 0.99 R 0.66
+CNN                      width 16, 20 epochs        CV 0.514 | test 0.748 [0.64, 0.84] P 0.81 R 0.62
+Boosted trees + CNN      logistic on both scores    CV 0.830 | test 0.842 [0.76, 0.91] P 0.99 R 0.67
+
+which features matter (boosted trees, CV PR-AUC)
+  geometry only        0.639
+  geometry + shape     0.695
+  geometry + context   0.806
+  all 49               0.828
+
+class imbalance (CV PR-AUC)
+  Logistic regression   nothing                 0.743
+  Logistic regression   class weights           0.594
+  Logistic regression   oversample wrecks       0.567
+  Logistic regression   undersample seabed 3:1  0.675
+  Boosted trees         nothing                 0.828
+  Boosted trees         class weights           0.828
+  Boosted trees         oversample wrecks       0.834
+  Boosted trees         undersample seabed 3:1  0.805
+
+CNN size and augmentation: training vs validation PR-AUC (3 folds)
+  width  2 aug True     1387 weights  train 0.423  val 0.424
+  width  4 aug True     5221 weights  train 0.528  val 0.515
+  width  8 aug True    20233 weights  train 0.608  val 0.553
+  width 16 aug True    79633 weights  train 0.673  val 0.564
+  width 32 aug True   315937 weights  train 0.674  val 0.567
+  width 16 aug False   79633 weights  train 0.839  val 0.566
+
+random split vs split by survey leg (boosted trees)
+  {'random': 0.859, 'by survey leg': 0.828}
+
+ms per object: {'shape features': 1.688, 'boosted trees': 0.009, 'CNN, 4 rotations, CPU': 1.424}

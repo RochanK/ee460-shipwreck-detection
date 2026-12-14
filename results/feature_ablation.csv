@@ -1,0 +1,5 @@
+features,n,cv_pr_auc
+geometry only,18,0.6391
+geometry + shape,44,0.6954
+geometry + context,23,0.8064
+all 49,49,0.8284

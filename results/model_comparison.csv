@@ -1,0 +1,9 @@
+model,setting,cv_pr_auc,test_pr_auc,test_lo,test_hi,precision,recall,f1,threshold
+PCA anomaly (no labels),30 components,0.1144,0.2342,0.1543,0.3498,0.2894,0.5714,0.3842,0.0062
+Logistic regression,"C=0.1, weight=None",0.7432,0.7969,0.6986,0.8784,0.9518,0.6639,0.7822,0.345
+Linear SVM,"C=0.01, weight=None",0.7374,0.7935,0.6943,0.8741,0.9747,0.6471,0.7778,-0.2194
+RBF SVM,"C=10, gamma=0.01, weight=None",0.8335,0.8246,0.735,0.9009,0.9213,0.6891,0.7885,-0.2818
+Random forest,min_leaf=1,0.8093,0.8198,0.7236,0.8969,0.9268,0.6387,0.7562,0.3775
+Boosted trees,leaves=16,0.8284,0.8322,0.7439,0.9033,0.9873,0.6555,0.7879,0.6879
+CNN,"width 16, 20 epochs",0.514,0.7478,0.6426,0.8351,0.8132,0.6218,0.7048,0.5121
+Boosted trees + CNN,logistic on both scores,0.8297,0.8423,0.7564,0.9094,0.9877,0.6723,0.8,0.393
