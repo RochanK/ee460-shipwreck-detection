@@ -81,5 +81,5 @@ wrecks were left out.
 
 ## AI use
 
-AI tools were used to help write the code and the write-up for this project.
-<!-- Rochan: the course asks for detail here (which tools, where, how). -->
+I used Claude Code to write the code for this project, and to help with the write-up and slides. I also continually used
+Claude to ask questions and learn as I went.

@@ -18,7 +18,8 @@ these maps and classifies them as wreck or seabed. I compared simple models on 4
 sonar patches, and tested everything on survey areas the models never saw. The simple models won: boosted trees got a PR-AUC of
 0.83 and the CNN got 0.75. Combining them gave 0.84, with 99\% precision and 67\% recall. What helped most was not the
 shape of the object but what is around it. I also built an agent that decides which models to run on each object. It made about the same
-quality of decisions as running everything, while using the CNN on only 15\% of objects.
+quality of decisions as running everything, while using the CNN on only 15\% of objects. I sent the 25 top candidates from the full scan to
+Ireland's National Monuments Service, and they passed my report to their Underwater Archaeology Unit for consideration.
 
 \section{Introduction}
 \subsection{Motivation}
@@ -159,7 +160,7 @@ I ran the full pipeline over all the survey grids I could download. This used an
 with the same kinds of inputs. I removed anything already known to INFOMAR, the National Monuments Service \cite{nms} or
 the UK Hydrographic Office. An AI model then reviewed images of the best ones, and the rest were matched to loss records by
 size and rough location. This left 25 top candidates. They are candidates, not discoveries, and confirming one needs a camera, a magnetometer or a
-new survey. One encouraging sign: a top ranked object turned out to be a charted wreck that was missing from my first UK download.
+new survey. I reported them to the National Monuments Service, which passed the report to its Underwater Archaeology Unit. One encouraging sign: a top ranked object turned out to be a charted wreck that was missing from my first UK download.
 The record was 18 m from where the pipeline put it.
 
 \section{Limitations}
